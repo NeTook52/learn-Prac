@@ -52,7 +52,6 @@ func (c *Client) Ack(topic, group string, id int) error {
 	return nil
 }
 
-// Вызывается при рестарте подписчика для чтения с последнего offset
 func (c *Client) ResetOffset(topic, group string) error {
 	resp, err := http.Get(fmt.Sprintf("%s/reset?topic=%s&group=%s", c.BrokerURL, topic, group))
 	if err != nil {

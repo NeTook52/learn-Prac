@@ -10,13 +10,11 @@ import (
 	"sync"
 )
 
-// Модели состояния (Менеджер Очередей)
 type GroupState struct {
-	Offset  int `json:"offset"`  // Последнее подтвержденное сообщение (ACK)
-	Current int `json:"current"` // Указатель текущего чтения (Load Balancing)
+	Offset  int `json:"offset"` 
+	Current int `json:"current"` 
 }
 
-// topic -> group -> state
 type BrokerState map[string]map[string]*GroupState
 
 var (
@@ -52,7 +50,6 @@ func saveState() {
 	os.WriteFile(dataDir+"/offsets.json", b, 0644)
 }
 
-// Сервис-Брокер: Запись в конец файла
 func handlePublish(w http.ResponseWriter, r *http.Request) {
 	topic := r.URL.Query().Get("topic")
 	msg := r.URL.Query().Get("msg")
@@ -72,7 +69,6 @@ func handlePublish(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// Сервис-Брокер + Менеджер Очередей: Чтение и балансировка
 func handleConsume(w http.ResponseWriter, r *http.Request) {
 	topic := r.URL.Query().Get("topic")
 	group := r.URL.Query().Get("group")
@@ -96,7 +92,6 @@ func handleConsume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Сдвигаем указатель чтения для балансировки нагрузки между клиентами одной группы
 	gs.Current++
 	saveState()
 
@@ -104,7 +99,6 @@ func handleConsume(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte(msg))
 }
 
-// Менеджер Очередей: Подтверждение
 func handleAck(w http.ResponseWriter, r *http.Request) {
 	topic := r.URL.Query().Get("topic")
 	group := r.URL.Query().Get("group")
@@ -125,7 +119,6 @@ func handleAck(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// Восстановление после падения (Restart from Offset)
 func handleReset(w http.ResponseWriter, r *http.Request) {
 	topic := r.URL.Query().Get("topic")
 	group := r.URL.Query().Get("group")
@@ -134,13 +127,12 @@ func handleReset(w http.ResponseWriter, r *http.Request) {
 	defer mu.Unlock()
 
 	if gs, ok := state[topic][group]; ok {
-		gs.Current = gs.Offset // Сбрасываем указатель чтения до последнего ACK
+		gs.Current = gs.Offset
 		saveState()
 	}
 	w.WriteHeader(http.StatusOK)
 }
 
-// Статус для мониторинга
 func handleStatus(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -148,7 +140,6 @@ func handleStatus(w http.ResponseWriter, r *http.Request) {
 	w.Write(b)
 }
 
-// Вспомогательная функция чтения конкретной строки из лога
 func readLine(filename string, lineNum int) (string, error) {
 	f, err := os.Open(filename)
 	if err != nil {
